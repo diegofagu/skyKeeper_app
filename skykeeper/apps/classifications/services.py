@@ -11,6 +11,7 @@ class ClassificationService:
         self.client = client or get_model_client()
 
     def submit(self, cleaned_data):
+        """Registra la solicitud y conserva la imagen solo si el usuario lo autoriza."""
         observed_on = cleaned_data.get("observed_on")
         metadata = {
             "observed_on": observed_on.isoformat() if observed_on else None,
@@ -21,7 +22,6 @@ class ClassificationService:
             retain_input=cleaned_data.get("retain_input", False),
         )
 
-        # La imagen y sus metadatos sólo se guardan cuando el usuario lo autoriza.
         if classification.retain_input:
             classification.observed_on = observed_on
             classification.instrument = metadata["instrument"]
@@ -51,8 +51,6 @@ class ClassificationService:
             classification.save()
             return classification
 
-        # La respuesta se guarda junto con sus puntuaciones para que el resultado
-        # no quede registrado de forma parcial en la base de datos.
         with transaction.atomic():
             classification.status = ClassificationRequest.Status.COMPLETED
             classification.predicted_class = result.predicted_class

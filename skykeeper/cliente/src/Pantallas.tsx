@@ -26,31 +26,33 @@ export function Inicio({ comenzar }: { comenzar: () => void }) {
           <IonIcon icon={arrowForwardOutline} slot="end" />
         </IonButton>
       </section>
-      <h2>Así funciona</h2>
-      <ol>
-        {[
-          [
-            "Selecciona la imagen",
-            "Usa un montaje ZTF o prueba con nuestro ejemplo.",
-          ],
-          [
-            "Revisa los datos",
-            "Comprueba la imagen y los datos que quieras incluir.",
-          ],
-          [
-            "Consulta el resultado",
-            "Compara las puntuaciones de las cinco clases.",
-          ],
-        ].map(([titulo, texto]) => (
-          <li key={titulo}>
-            <div>
-              <strong>{titulo}</strong>
-              <p>{texto}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <Aviso />
+      <div className="pasos">
+        <h2>Así funciona</h2>
+        <ol>
+          {[
+            [
+              "Selecciona la imagen",
+              "Usa un montaje ZTF o prueba con nuestro ejemplo.",
+            ],
+            [
+              "Revisa los datos",
+              "Comprueba la imagen y los datos que quieras incluir.",
+            ],
+            [
+              "Consulta el resultado",
+              "Compara las puntuaciones de las cinco clases.",
+            ],
+          ].map(([titulo, texto]) => (
+            <li key={titulo}>
+              <div>
+                <strong>{titulo}</strong>
+                <p>{texto}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <Aviso />
+      </div>
     </>
   );
 }
@@ -84,17 +86,19 @@ export function Guia() {
           </div>
         ))}
       </section>
-      <h2>¿Cómo interpreto el resultado?</h2>
-      <p>
-        La clase con mayor puntuación es la que propone el modelo. Si dos
-        valores son similares, conviene revisar con especial atención las
-        imágenes originales.
-      </p>
-      <p>
-        Un resultado Bogus puede corresponder a un defecto de la imagen que se
-        parece a un objeto astronómico.
-      </p>
-      <Aviso />
+      <div className="explicacion">
+        <h2>¿Cómo interpreto el resultado?</h2>
+        <p>
+          La clase con mayor puntuación es la que propone el modelo. Si dos
+          valores son similares, conviene revisar con especial atención las
+          imágenes originales.
+        </p>
+        <p>
+          Un resultado Bogus puede corresponder a un defecto de la imagen que se
+          parece a un objeto astronómico.
+        </p>
+        <Aviso />
+      </div>
     </>
   );
 }
@@ -233,60 +237,62 @@ export function Carga({
           </p>
         )}
       </section>
-      <h2>Datos opcionales</h2>
-      <label>
-        Fecha de observación
-        <input
-          type="date"
-          max={hoy}
-          value={datos.fecha}
-          onChange={(e) => actualizar({ ...datos, fecha: e.target.value })}
-        />
-      </label>
-      {datos.fecha > hoy && (
-        <p className="error" role="alert">
-          La fecha de observación no puede estar en el futuro.
-        </p>
-      )}
-      <label>
-        Instrumento
-        <input
-          placeholder="Ej. Cámara ZTF"
-          maxLength={150}
-          value={datos.instrumento}
-          onChange={(e) =>
-            actualizar({ ...datos, instrumento: e.target.value })
-          }
-        />
-      </label>
-      <label>
-        Procedencia
-        <input
-          placeholder="Ej. Archivo ZTF"
-          maxLength={150}
-          value={datos.procedencia}
-          onChange={(e) =>
-            actualizar({ ...datos, procedencia: e.target.value })
-          }
-        />
-      </label>
-      <label className="permiso">
-        <input
-          type="checkbox"
-          checked={datos.conservar}
-          onChange={(e) =>
-            actualizar({ ...datos, conservar: e.target.checked })
-          }
-        />
-        Autorizo conservar la imagen y los datos junto con el resultado.
-      </label>
-      <IonButton
-        expand="block"
-        disabled={!imagen || ocupado || datos.fecha > hoy}
-        onClick={continuar}
-      >
-        Revisar información
-      </IonButton>
+      <div className="datos">
+        <h2>Datos opcionales</h2>
+        <label>
+          Fecha de observación
+          <input
+            type="date"
+            max={hoy}
+            value={datos.fecha}
+            onChange={(e) => actualizar({ ...datos, fecha: e.target.value })}
+          />
+        </label>
+        {datos.fecha > hoy && (
+          <p className="error" role="alert">
+            La fecha de observación no puede estar en el futuro.
+          </p>
+        )}
+        <label>
+          Instrumento
+          <input
+            placeholder="Ej. Cámara ZTF"
+            maxLength={150}
+            value={datos.instrumento}
+            onChange={(e) =>
+              actualizar({ ...datos, instrumento: e.target.value })
+            }
+          />
+        </label>
+        <label>
+          Procedencia
+          <input
+            placeholder="Ej. Archivo ZTF"
+            maxLength={150}
+            value={datos.procedencia}
+            onChange={(e) =>
+              actualizar({ ...datos, procedencia: e.target.value })
+            }
+          />
+        </label>
+        <label className="permiso">
+          <input
+            type="checkbox"
+            checked={datos.conservar}
+            onChange={(e) =>
+              actualizar({ ...datos, conservar: e.target.checked })
+            }
+          />
+          Autorizo conservar la imagen y los datos junto con el resultado.
+        </label>
+        <IonButton
+          expand="block"
+          disabled={!imagen || ocupado || datos.fecha > hoy}
+          onClick={continuar}
+        >
+          Revisar información
+        </IonButton>
+      </div>
     </>
   );
 }
@@ -316,14 +322,16 @@ export function Revision({
           <dd>{datos.procedencia.trim() || "No indicada"}</dd>
         </dl>
       </section>
-      <aside>
-        {datos.conservar
-          ? "Se guardarán la imagen, los datos y el resultado."
-          : "Solo se guardará el resultado de la solicitud. La imagen y los datos opcionales no se conservarán."}
-      </aside>
-      <IonButton expand="block" onClick={enviar}>
-        Enviar a clasificar
-      </IonButton>
+      <div className="confirmacion">
+        <aside>
+          {datos.conservar
+            ? "Se guardarán la imagen, los datos y el resultado."
+            : "Solo se guardará el resultado de la solicitud. La imagen y los datos opcionales no se conservarán."}
+        </aside>
+        <IonButton expand="block" onClick={enviar}>
+          Enviar a clasificar
+        </IonButton>
+      </div>
     </>
   );
 }
@@ -349,15 +357,17 @@ export function Consulta({
     <>
       <small>Paso 3 de 3 · Consulta</small>
       <h1>Resultado</h1>
-      <section className="prediccion">
-        <small>
-          <IonIcon icon={checkmarkCircle} /> Clase estimada
-        </small>
-        <h2>
-          {clase} <span>{porcentaje(resultado.scores[clase])}</span>
-        </h2>
-        <p>{clases[clase]}</p>
-      </section>
+      <div className="resumen">
+        <section className="prediccion">
+          <small>
+            <IonIcon icon={checkmarkCircle} /> Clase estimada
+          </small>
+          <h2>
+            {clase} <span>{porcentaje(resultado.scores[clase])}</span>
+          </h2>
+          <p>{clases[clase]}</p>
+        </section>
+      </div>
       <section>
         <h2>Puntuaciones por clase</h2>
         {Object.entries(resultado.scores).map(([nombre, valor]) => (

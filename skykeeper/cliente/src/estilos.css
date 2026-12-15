@@ -410,3 +410,117 @@ summary {
     flex-wrap: wrap;
   }
 }
+
+main > * {
+  min-width: 0;
+}
+main {
+  padding-left: max(17px, env(safe-area-inset-left));
+  padding-right: max(17px, env(safe-area-inset-right));
+}
+ion-button {
+  white-space: normal;
+  height: auto;
+  --padding-top: 12px;
+  --padding-bottom: 12px;
+}
+input[type="date"] {
+  appearance: none;
+}
+@media (max-width: 360px) {
+  header {
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  header button {
+    padding-inline: 10px;
+  }
+  .hero, .prediccion {
+    padding: 16px;
+  }
+  ion-button {
+    font-size: 14px;
+    --padding-start: 8px;
+    --padding-end: 8px;
+  }
+}
+@media (min-width: 840px) {
+  main:not(.espera):not(.error) {
+    width: min(100%, 1100px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 32px;
+    padding: 36px max(32px, env(safe-area-inset-left)) 56px;
+    align-items: start;
+  }
+  main > header,
+  main > small,
+  main > h1,
+  main > p {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  main > header {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--borde);
+    margin-bottom: 12px;
+  }
+  main > h1, main > p {
+    margin-top: -12px;
+  }
+  main > section,
+  main > .guia,
+  .resumen > section,
+  .confirmacion aside {
+    margin-top: 0;
+  }
+  .hero {
+    grid-row: 2 / span 2;
+    align-self: stretch;
+    padding: clamp(28px, 4vw, 52px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  .hero h1 {
+    font-size: clamp(34px, 3.6vw, 44px);
+  }
+  .hero p {
+    font-size: 17px;
+  }
+  .hero ion-button {
+    margin-top: 30px;
+  }
+  .orbit {
+    opacity: 0.36;
+  }
+  .inicio .guia {
+    align-self: end;
+    grid-column: 2;
+  }
+  .pasos h2, .datos h2, .explicacion h2 {
+    margin-top: 0;
+  }
+  .datos, .confirmacion, .explicacion {
+    padding: 22px;
+    border-radius: 18px;
+    background: white;
+    border: 1px solid #e1e9f3;
+  }
+  .resultado > section {
+    grid-column: 2;
+    grid-row: 4 / span 3;
+    padding: 26px;
+  }
+  .resultado > aside, .resultado > details,
+  .resultado > ion-button {
+    margin-top: 0;
+    grid-column: 1;
+  }
+  .resultado > .guia {
+    grid-column: 2;
+    grid-row: 7;
+    min-height: 50px;
+  }
+}

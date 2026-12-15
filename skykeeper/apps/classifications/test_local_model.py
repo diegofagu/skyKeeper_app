@@ -1,5 +1,3 @@
-"""Pruebas del contrato real: montajes, carga única, etiquetas y recorrido web."""
-
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 from pathlib import Path
@@ -90,7 +88,6 @@ class MontageTests(SimpleTestCase):
 @override_settings(SKYKEEPER_MODEL_BACKEND="local")
 class RealModelFlowTests(TestCase):
     def test_real_checkpoint_predicts_from_the_web_form_and_stores_result(self):
-        # Regresión de integración; el ejemplo pertenece al dataset original.
         example = Path(settings.BASE_DIR) / "ejemplos" / "ZTF19abkexhe.png"
         image = SimpleUploadedFile("ZTF19abkexhe.png", example.read_bytes(), content_type="image/png")
         response = self.client.post(reverse("classifications:api-submit"), {"image": image})
@@ -103,10 +100,13 @@ class RealModelFlowTests(TestCase):
         self.assertTrue(payload["model_version"].startswith("resnet18-refinada-"))
         record = ClassificationRequest.objects.get()
         self.assertEqual(record.scores.count(), 5)
-        self.assertFalse(record.image)  # No se solicitó conservar la imagen.
+        self.assertFalse(record.image)
         detail = self.client.get(payload["result_url"])
-        self.assertContains(detail, payload["model_version"])
-        self.assertContains(detail, "AGN")
+        self.assertRedirects(
+            detail, "/app/?resultado=" + payload["request_id"], fetch_redirect_response=False
+        )
+        url = reverse("classifications:api-detail", args=[payload["request_id"]])
+        self.assertEqual(self.client.get(url).json(), payload)
 
 
 class ClientSessionTests(TestCase):

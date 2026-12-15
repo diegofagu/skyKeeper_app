@@ -7,8 +7,6 @@ from .preprocessing import montage_geometry, InvalidMontageError
 
 
 class ClassificationForm(forms.Form):
-    """Valida la imagen y los metadatos antes de solicitar la clasificación."""
-
     image = forms.ImageField(
         label="Montaje astronómico ZTF",
         help_text="Selecciona un montaje PNG con Science, Reference y Difference, de hasta 5 MiB.",

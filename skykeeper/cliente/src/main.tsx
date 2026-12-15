@@ -13,7 +13,7 @@ import { planetOutline, alertCircleOutline } from "ionicons/icons";
 import "@ionic/react/css/core.css";
 import "@ionic/react/css/structure.css";
 import "./estilos.css";
-import { clasificar, ErrorSolicitud, type Resultado } from "./api";
+import { consultar, clasificar, ErrorSolicitud, type Resultado } from "./api";
 import { Inicio, Carga, Revision, Consulta, Guia } from "./Pantallas";
 
 setupIonicReact({ mode: "ios" });
@@ -26,8 +26,10 @@ const inicial = {
   conservar: false,
 };
 
+const solicitud = new URLSearchParams(window.location.search).get("resultado");
+
 function SkyKeeper() {
-  const [paso, ir] = useState<Paso>("inicio");
+  const [paso, ir] = useState<Paso>(solicitud ? "espera" : "inicio");
   const [guia, mostrarGuia] = useState(false);
   const [imagen, seleccionar] = useState<File | null>(null);
   const [datos, actualizar] = useState(inicial);
@@ -41,6 +43,38 @@ function SkyKeeper() {
     document.querySelector("h1")?.setAttribute("tabindex", "-1");
     document.querySelector("h1")?.focus({ preventScroll: true });
   }, [paso, guia]);
+
+  function presentar(respuesta: Resultado) {
+    if (respuesta.status !== "completed" || !respuesta.predicted_class) {
+      const noDisponible =
+        respuesta.status === "unavailable" ||
+        respuesta.error_code === "model_load_failed";
+      throw new ErrorSolicitud(
+        respuesta.message || "No recibimos una clasificación completa.",
+        noDisponible
+          ? "Modelo no disponible"
+          : "No se pudo clasificar la imagen",
+      );
+    }
+    guardar(respuesta);
+    seleccionar(null);
+    actualizar(inicial);
+    ir("resultado");
+  }
+
+  useEffect(() => {
+    if (!solicitud) return;
+    const control = new AbortController();
+    consultar(solicitud, control.signal)
+      .then(presentar)
+      .catch((fallo) => {
+        if (control.signal.aborted) return;
+        informar(fallo instanceof ErrorSolicitud ? fallo : new ErrorSolicitud("Revisa tu conexión."));
+        ir("error");
+      });
+    window.history.replaceState(null, "", window.location.pathname);
+    return () => control.abort();
+  }, []);
 
   function reiniciar(destino: "inicio" | "carga") {
     seleccionar(null);
@@ -56,27 +90,14 @@ function SkyKeeper() {
     else reiniciar("inicio");
   }
 
+  // Evita envíos duplicados y muestra el resultado solo si el modelo terminó de clasificar.
   async function enviar() {
     if (!imagen || enviando.current) return;
     enviando.current = true;
     ir("espera");
     try {
       const respuesta = await clasificar(imagen, datos);
-      if (respuesta.status !== "completed" || !respuesta.predicted_class) {
-        const noDisponible =
-          respuesta.status === "unavailable" ||
-          respuesta.error_code === "model_load_failed";
-        throw new ErrorSolicitud(
-          respuesta.message || "No recibimos una clasificación completa.",
-          noDisponible
-            ? "Modelo no disponible"
-            : "No se pudo clasificar la imagen",
-        );
-      }
-      guardar(respuesta);
-      seleccionar(null);
-      actualizar(inicial);
-      ir("resultado");
+      presentar(respuesta);
     } catch (fallo) {
       informar(
         fallo instanceof ErrorSolicitud
@@ -93,7 +114,7 @@ function SkyKeeper() {
     <IonApp>
       <IonPage>
         <IonContent ref={contenido}>
-          <main>
+          <main className={guia ? "ayuda" : paso}>
             <header>
               <div className="marca">
                 <IonIcon icon={planetOutline} />
@@ -124,7 +145,7 @@ function SkyKeeper() {
                 {paso === "espera" && (
                   <section className="estado" role="status">
                     <IonSpinner name="crescent" />
-                    <h1>Analizando la imagen</h1>
+                    <h1>Consultando el modelo</h1>
                     <p>
                       Estamos consultando el modelo. La espera puede durar hasta
                       un minuto.

@@ -57,12 +57,9 @@ class WorkflowTests(TestCase):
             return_value=ModelResult("Asteroids", "fixture-test-only", dict(SCORES)),
         )
 
-    def test_home_has_preview_and_no_edit_delete_or_manual_category(self):
-        response = self.client.get("/")
-        self.assertContains(response, "SkyKeeper")
-        self.assertContains(response, "Vista previa")
-        for text in ["Editar observación", "Eliminar observación", "Categoría manual"]:
-            self.assertNotContains(response, text)
+    def test_only_the_hybrid_client_is_available(self):
+        for url in ["/", "/web", "/web/"]:
+            self.assertRedirects(self.client.get(url), "/app/", fetch_redirect_response=False)
 
     def test_without_model_never_invents_prediction(self):
         response = self.submit()
@@ -102,7 +99,11 @@ class WorkflowTests(TestCase):
         with self.success():
             response = self.submit()
         data = response.json()
-        self.assertContains(self.client.get(data["result_url"]), "fixture-test-only")
+        self.assertRedirects(
+            self.client.get(data["result_url"]),
+            "/app/?resultado=" + data["request_id"],
+            fetch_redirect_response=False,
+        )
         result = self.client.get(
             reverse("classifications:api-detail", args=[data["request_id"]])
         )
@@ -224,11 +225,10 @@ class WorkflowTests(TestCase):
             404,
         )
 
-    def test_form_fallback_without_javascript(self):
-        with self.success():
-            response = self.client.post("/", self.data())
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(ClassificationRequest.objects.count(), 1)
+    def test_legacy_endpoints_do_not_create_requests(self):
+        for url in ["/", "/web/", "/web"]:
+            self.assertEqual(self.client.post(url, self.data()).status_code, 405)
+        self.assertFalse(ClassificationRequest.objects.exists())
 
 
 class AdapterTests(TestCase):

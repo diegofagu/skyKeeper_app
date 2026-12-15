@@ -49,6 +49,7 @@ function servidor() {
   return new URL(url).origin;
 }
 
+// Inicia la sesión y envía el montaje con el token de protección de Django.
 export async function clasificar(
   imagen: File,
   datos: Observacion,
@@ -115,4 +116,21 @@ export async function clasificar(
   } finally {
     window.clearTimeout(limite);
   }
+}
+
+export async function consultar(id: string, signal: AbortSignal): Promise<Resultado> {
+  if (!/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) {
+    throw new ErrorSolicitud("Revisa el enlace de la solicitud.", "Enlace incorrecto");
+  }
+  const respuesta = await fetch(servidor() + "/api/solicitudes/" + id + "/", {
+    credentials: "include",
+    signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]),
+  });
+  if (!respuesta.ok) {
+    throw new ErrorSolicitud(
+      "Abre el enlace desde la sesión en la que enviaste la imagen.",
+      "Resultado no disponible",
+    );
+  }
+  return respuesta.json();
 }

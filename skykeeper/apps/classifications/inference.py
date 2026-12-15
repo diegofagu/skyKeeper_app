@@ -1,5 +1,3 @@
-"""Comunicación entre SkyKeeper y el servicio que ejecuta el modelo entrenado."""
-
 import json
 import math
 from dataclasses import dataclass
@@ -67,7 +65,6 @@ class HttpModelClient:
 
     @staticmethod
     def build_multipart_body(image, metadata, request_id, boundary):
-        """Prepara la imagen y los datos que recibirá el servicio del modelo."""
         fields = {
             "request_id": request_id,
             "metadata": json.dumps(metadata, ensure_ascii=False),
@@ -84,8 +81,6 @@ class HttpModelClient:
         extension = "png" if image.image.format == "PNG" else "jpg"
         content_type = "image/png" if extension == "png" else "image/jpeg"
 
-        # Se utiliza un nombre fijo para que el nombre original del archivo
-        # no se incorpore a las cabeceras de la petición.
         file_header = (
             f"--{boundary}\r\n"
             'Content-Disposition: form-data; name="image"; '
@@ -104,7 +99,6 @@ class HttpModelClient:
 
     @staticmethod
     def validate(data, request_id):
-        """Comprueba que la respuesta corresponda a la solicitud y a las cinco clases."""
         if not isinstance(data, dict) or data.get("request_id") != str(request_id):
             raise InferenceError("invalid_response")
 
@@ -136,7 +130,6 @@ class HttpModelClient:
 
 
 class LocalModelClient:
-    """Adapta las etiquetas del modelo a las etiquetas históricas de la aplicación."""
     def classify(self, image, metadata, request_id):
         import logging
         from .preprocessing import InvalidMontageError
@@ -148,7 +141,6 @@ class LocalModelClient:
         except (ImportError, OSError, RuntimeError, ValueError) as error:
             logging.getLogger(__name__).exception("No se pudo cargar o ejecutar el modelo local")
             raise InferenceError("model_load_failed") from error
-        # Las entradas del modelo son solo píxeles; metadata no interviene.
         labels = {"AGN": "AGN", "SN": "SN", "VS": "VS", "asteroid": "Asteroids", "bogus": "Bogus"}
         response = {
             "request_id": str(request_id),
@@ -160,6 +152,7 @@ class LocalModelClient:
 
 
 def get_model_client():
+    """Selecciona el modelo local o el servicio remoto según la configuración de Django."""
     backend = settings.SKYKEEPER_MODEL_BACKEND
     if backend == "local":
         return LocalModelClient()

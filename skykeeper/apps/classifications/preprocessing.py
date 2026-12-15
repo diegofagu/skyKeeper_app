@@ -1,5 +1,3 @@
-"""Lectura de montajes ZTF con la misma geometría utilizada en el notebook."""
-
 from PIL import Image, UnidentifiedImageError
 
 CANONICAL_CLASSES = ("AGN", "SN", "VS", "asteroid", "bogus")
@@ -11,7 +9,6 @@ class InvalidMontageError(ValueError):
 
 
 def montage_geometry(width, height):
-    """Valida el dominio de tamaños observado y devuelve ancho y alto por panel."""
     if (width - 36) % 3:
         raise InvalidMontageError("El ancho no corresponde al montaje de tres vistas.")
     panel_width, panel_height = (width - 36) // 3, height - 48
@@ -24,7 +21,7 @@ def montage_geometry(width, height):
 
 
 def prepare_montage(image_file):
-    """Devuelve uint8 63×63×3, con ceros de relleno y sin normalizar dos veces."""
+    """Separa las tres vistas del montaje y centra cada una en un canal de 63 × 63 píxeles."""
     import numpy as np
 
     try:

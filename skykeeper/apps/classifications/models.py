@@ -12,8 +12,6 @@ def image_path(instance, filename):
 
 
 class ClassificationRequest(models.Model):
-    """Conserva el estado de la solicitud y la respuesta que entrega el modelo."""
-
     class Status(models.TextChoices):
         PROCESSING = "processing", "Procesando"
         COMPLETED = "completed", "Clasificación recibida"
@@ -54,8 +52,6 @@ class ClassificationRequest(models.Model):
 
 
 class ClassificationScore(models.Model):
-    """Guarda la puntuación que el modelo asigna a una clase de la solicitud."""
-
     request = models.ForeignKey(
         ClassificationRequest, on_delete=models.CASCADE, related_name="scores"
     )

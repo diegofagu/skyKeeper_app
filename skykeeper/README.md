@@ -31,14 +31,12 @@ skykeeper/
 │   ├── inference.py         # Adaptadores local y HTTP
 │   ├── services.py          # Coordinación y registro de las solicitudes
 │   ├── forms.py            # Validaciones del montaje
-│   ├── views.py            # Respuestas HTML y JSON
+│   ├── views.py            # Registro y consulta por sesión
 │   └── test_local_model.py # Pruebas de procesamiento e integración real
 ├── modelos/resnet18_refinada/
 │   ├── modelo.pt
 │   └── configuracion.json
-├── ejemplos/ZTF19abkexhe.png
-├── templates/
-└── static/
+└── ejemplos/               # Montaje de referencia y 50 observaciones ZTF
 ```
 
 Las imágenes de entrenamiento y el notebook se mantienen en el repositorio del
@@ -49,7 +47,7 @@ modelo. No es necesario copiarlos completos para utilizar esta aplicación.
 Para probarla desde el navegador necesitas Python 3.14, Node.js 22.12 o superior y npm.
 La prueba local se realizó con Node.js 25.9.0. En macOS puedes ejecutar
 `zsh iniciar.command` desde la carpeta que contiene `manage.py`. El script instala
-las dependencias y genera la interfaz si aún no está compilada.
+las dependencias y vuelve a compilar la interfaz en cada inicio.
 
 Si prefieres la instalación manual, ejecuta primero estos comandos y luego sigue
 las instrucciones de instalación local de Django.
@@ -73,10 +71,10 @@ podría seguir procesando la solicitud. No se realizan reintentos automáticos.
 Una vez finalizado el análisis, puedes revisar las cinco puntuaciones, el
 identificador, la versión del modelo y el tiempo de procesamiento.
 
-La interfaz original continúa disponible en la raíz del servidor.
+La raíz y la dirección anterior `/web/` redirigen a `/app/` en todos los entornos.
 Para modificar la interfaz híbrida con Django activo en el puerto 8000,
 ejecuta `npm run dev` desde `cliente` en una segunda terminal. Tras los cambios
-vuelve a ejecutar `npm run build` para actualizar la vista de Django.
+vuelve a ejecutar `npm run build` para actualizar la interfaz servida por Django.
 
 ## Android e iOS
 
@@ -84,8 +82,7 @@ Las dos plataformas comparten las pantallas y se conectan al mismo servidor.
 Antes de probar en equipos físicos se necesita una dirección HTTPS accesible
 desde el teléfono. En `cliente/.env.local` define `VITE_API_URL` con el origen
 del servidor, sin la ruta de la API. No incluyas claves privadas en esa variable.
-Configura el dominio en Django antes de publicar. La URL está pendiente de
-la elección del alojamiento.
+Para usar el servicio publicado, configura `VITE_API_URL=https://skykeeper-app.onrender.com`.
 
 Desde `cliente`, ejecuta `npm run sync`. Después abre la plataforma que corresponda
 con `npx cap open android` en Android Studio o `npx cap open ios` en Xcode.
@@ -142,8 +139,19 @@ en escala de grises. Las intensidades se dividen por 255 y la normalización de
 ImageNet se aplica dentro de la red, una sola vez. El identificador, la fecha,
 el instrumento y la procedencia no se utilizan para predecir.
 
-Puedes probar la carga con `ejemplos/ZTF19abkexhe.png`. Es una imagen del conjunto
-original, no un ejemplo nuevo para medir generalización.
+## Montajes de ejemplo
+
+El archivo `ejemplos/ZTF19abkexhe.png` procede de AstroAlertBench. Su etiqueta
+AGN proviene de `stamp_classifier` y carece de confirmación independiente.
+SkyKeeper lo utiliza para comprobar la integración del modelo.
+
+En [ejemplos/ztf_2026-12-04](ejemplos/ztf_2026-12-04/) hay 50 montajes de
+alertas públicas de ZTF seleccionadas el 4 de diciembre de 2026. Los objetos
+se consultaron en ALeRCE y los recortes se obtuvieron de Fink. Cada nombre
+combina el identificador del objeto y el de su detección (`candid`).
+
+Para probarlos, selecciona un PNG por solicitud. El lote es una muestra fija
+y no se actualiza al iniciar la aplicación.
 
 ## Modelo y categorías
 
@@ -205,7 +213,7 @@ una solicitud web con el archivo real del modelo. La última compara una imagen
 con una puntuación de referencia; comprueba la integración, no una nueva
 validación científica.
 
-En desarrollo las rutas son `/`, `/api/solicitudes/`, `/solicitudes/<uuid>/`,
+La interfaz se carga en `/app/`. Las rutas del servicio son `/api/sesion/`, `/api/solicitudes/`, `/solicitudes/<uuid>/`,
 `/api/solicitudes/<uuid>/` y `/solicitudes/<uuid>/imagen/`. Crear una solicitud
 responde con HTTP 201; el campo `status` indica si la clasificación terminó,
 falló o no estuvo disponible.
@@ -230,7 +238,7 @@ El cliente web se comunica con el mismo dominio, por lo que no requiere
 `VITE_API_URL`. En las compilaciones nativas se necesita la URL HTTPS del servicio.
 
 Durante la compilación se instalan las dependencias para CPU en Linux, se genera
-la interfaz con Vite, se reúnen los archivos estáticos y se prueba el modelo
+la interfaz con Vite y se prueba el modelo
 con la imagen del proyecto. Si falla esa clasificación, el despliegue se detiene.
 Cada inicio aplica las migraciones antes de levantar un proceso de Gunicorn.
 El modelo se carga con la primera clasificación. La ruta de salud comprueba
@@ -238,8 +246,8 @@ que el servidor pueda localizar la interfaz compilada.
 
 Para comprobar el despliegue, abre la dirección pública y verifica que redirija a
 `/app/`. Selecciona la imagen de ejemplo y envíala a clasificar. El resultado de
-referencia es AGN, con una puntuación aproximada del 98,87 %. En Render el
-formulario original se encuentra en `/web/`. En desarrollo sigue en `/`.
+referencia es AGN, con una puntuación aproximada del 98,87 %. Los enlaces a solicitudes anteriores abren el resultado en la misma interfaz
+si la sesión de origen sigue disponible.
 
 ### Datos de la demostración
 
