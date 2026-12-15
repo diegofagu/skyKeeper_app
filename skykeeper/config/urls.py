@@ -2,6 +2,7 @@ from django.conf import settings
 from django.http import FileResponse, Http404, JsonResponse
 from django.middleware.csrf import get_token
 from django.urls import include, path, re_path
+from django.views.generic import RedirectView
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
@@ -25,9 +26,20 @@ def client(request, asset=None):
     return response
 
 
+@require_GET
+@never_cache
+def health(request):
+    ready = (settings.BASE_DIR / "cliente" / "dist" / "index.html").is_file()
+    return JsonResponse({"ready": ready}, status=200 if ready else 503)
+
+
 urlpatterns = [
+    path("healthz/", health, name="health"),
     path("api/sesion/", session_token, name="session-token"),
     path("app/", client, name="client"),
     re_path(r"^app/assets/(?P<asset>[\w.-]+\.(?:js|css|png|svg|woff2))$", client),
     path("", include("apps.classifications.urls")),
 ]
+
+if settings.RENDER_HOST:
+    urlpatterns.insert(0, path("", RedirectView.as_view(pattern_name="client")))

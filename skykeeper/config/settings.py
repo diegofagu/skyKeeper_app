@@ -75,3 +75,31 @@ SKYKEEPER_MODEL_DIR = Path(os.environ.get(
 
 # Orígenes de las vistas nativas de Capacitor en iOS y Android.
 CSRF_TRUSTED_ORIGINS = ["capacitor://localhost", "https://localhost"]
+
+# Render proporciona el nombre del servicio. En desarrollo se conserva SQLite.
+RENDER_HOST = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if RENDER_HOST or os.environ.get("RENDER") == "true":
+    from django.core.exceptions import ImproperlyConfigured
+
+    if not RENDER_HOST:
+        raise ImproperlyConfigured("Falta el dominio del servicio de Render.")
+    if not os.environ.get("DJANGO_SECRET_KEY", "").strip():
+        raise ImproperlyConfigured("Configura DJANGO_SECRET_KEY en Render.")
+
+    DEBUG = False
+    ALLOWED_HOSTS = [RENDER_HOST]
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 3600
+    SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
+    STATIC_ROOT = BASE_DIR / "staticfiles"
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+
+    if os.environ.get("DATABASE_URL"):
+        import dj_database_url
+
+        DATABASES["default"] = dj_database_url.config(conn_max_age=60, conn_health_checks=True)

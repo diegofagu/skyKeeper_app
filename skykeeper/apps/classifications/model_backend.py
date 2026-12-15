@@ -63,9 +63,12 @@ class Predictor:
             if digest != config["checkpoint_sha256"]:
                 raise ValueError("La huella del modelo no coincide con su configuración.")
             torch.set_num_threads(1)
-            model = build_network()
-            state = torch.load(checkpoint, map_location="cpu", weights_only=True)
-            model.load_state_dict(state, strict=True)
+            # Se usan directamente los pesos guardados para evitar una segunda
+            # copia de la red en memoria durante el inicio del servicio.
+            with torch.device("meta"):
+                model = build_network()
+            state = torch.load(checkpoint, map_location="cpu", weights_only=True, mmap=True)
+            model.load_state_dict(state, strict=True, assign=True)
             model.eval()
             for parameter in model.parameters():
                 parameter.requires_grad_(False)

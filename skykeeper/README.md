@@ -170,9 +170,7 @@ registra en ambos casos. Una solicitud solo puede consultarse desde la sesión
 que la creó. Si esa sesión se pierde, actualmente no hay una vista de recuperación.
 
 La aplicación valida el archivo, protege los formularios con CSRF y controla los
-errores de carga del modelo. La configuración actual es local; antes de publicar
-hay que definir la clave del servidor, desactivar DEBUG, configurar dominios,
-HTTPS y almacenamiento, y completar las funciones de monitoreo.
+errores de carga del modelo. En Render se desactiva el modo de depuración y se exige HTTPS para las vistas de la aplicación.
 
 ## Opciones de configuración
 
@@ -182,7 +180,7 @@ HTTPS y almacenamiento, y completar las funciones de monitoreo.
 | `SKYKEEPER_MODEL_DIR` | Carpeta del modelo. Por defecto se resuelve desde `manage.py`, sin rutas personales. |
 | `SKYKEEPER_MODEL_URL` | Dirección del servicio externo, solo con backend `http`. |
 | `SKYKEEPER_MODEL_TOKEN` | Token opcional del servicio HTTP. |
-| `DJANGO_SECRET_KEY` | Clave del servidor para un futuro despliegue. |
+| `DJANGO_SECRET_KEY` | Clave obligatoria en Render. |
 | `DJANGO_DEBUG` | `1` para desarrollo y `0` al publicar. |
 
 El servicio HTTP recibe `image`, `request_id` y `metadata` y debe devolver el mismo
@@ -207,7 +205,48 @@ una solicitud web con el archivo real del modelo. La última compara una imagen
 con una puntuación de referencia; comprueba la integración, no una nueva
 validación científica.
 
-Las rutas siguen siendo `/`, `/api/solicitudes/`, `/solicitudes/<uuid>/`,
+En desarrollo las rutas son `/`, `/api/solicitudes/`, `/solicitudes/<uuid>/`,
 `/api/solicitudes/<uuid>/` y `/solicitudes/<uuid>/imagen/`. Crear una solicitud
 responde con HTTP 201; el campo `status` indica si la clasificación terminó,
 falló o no estuvo disponible.
+
+## Despliegue en Render
+
+Para publicar la versión híbrida, crea un **Web Service** con el repositorio que
+contiene esta carpeta. El servicio de Streamlit puede mantenerse por separado.
+
+| Campo de Render | Valor |
+| --- | --- |
+| Language | Python 3 |
+| Root Directory | `skykeeper` |
+| Build Command | `bash build.sh` |
+| Start Command | `bash start.sh` |
+| Health Check Path | `/healthz/` |
+
+Conserva la clave aleatoria de Render en `DJANGO_SECRET_KEY`. Configura
+`DJANGO_DEBUG=0`, `PYTHON_VERSION=3.14.6` y `SKYKEEPER_MODEL_BACKEND=local`.
+El dominio y el puerto se obtienen de `RENDER_EXTERNAL_HOSTNAME` y `PORT`.
+El cliente web se comunica con el mismo dominio, por lo que no requiere
+`VITE_API_URL`. En las compilaciones nativas se necesita la URL HTTPS del servicio.
+
+Durante la compilación se instalan las dependencias para CPU en Linux, se genera
+la interfaz con Vite, se reúnen los archivos estáticos y se prueba el modelo
+con la imagen del proyecto. Si falla esa clasificación, el despliegue se detiene.
+Cada inicio aplica las migraciones antes de levantar un proceso de Gunicorn.
+El modelo se carga con la primera clasificación. La ruta de salud comprueba
+que el servidor pueda localizar la interfaz compilada.
+
+Para comprobar el despliegue, abre la dirección pública y verifica que redirija a
+`/app/`. Selecciona la imagen de ejemplo y envíala a clasificar. El resultado de
+referencia es AGN, con una puntuación aproximada del 98,87 %. En Render el
+formulario original se encuentra en `/web/`. En desarrollo sigue en `/`.
+
+### Datos de la demostración
+
+Sin `DATABASE_URL` se utiliza SQLite. En el plan gratuito los datos locales se
+pierden cuando la instancia se suspende, reinicia o vuelve a desplegarse.
+Utiliza el montaje de ejemplo para las pruebas. Si se configura `DATABASE_URL`
+con la URL interna de PostgreSQL, las solicitudes, las sesiones y las
+puntuaciones permanecen en esa base mientras esté activa. Las imágenes
+autorizadas se guardan en el disco local y requieren una solución independiente
+para conservarse entre reinicios.
