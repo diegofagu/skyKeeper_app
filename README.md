@@ -68,12 +68,12 @@ Para seguir una solicitud en el código, comienza en [api.ts](skykeeper/cliente/
 
 ## Ejecución local
 
-En macOS, con Python 3.14, Node.js 22.12 o superior y npm instalados, ejecuta desde la raíz del repositorio
+En macOS, con Python 3.14, Node.js 22.12 o superior y npm instalados, se ejecuta desde la raíz del repositorio
 
 ```bash
 zsh skykeeper/iniciar.command
 ```
 
-Cuando se inicie el servidor, abre [SkyKeeper en tu equipo](http://127.0.0.1:8000/app/). Los pesos del modelo se incluyen en el repositorio, por lo que puedes clasificar el ejemplo sin entrenar la red.
+Cuando se inicie el servidor, se debe abrir [SkyKeeper en tu equipo](http://127.0.0.1:8000/app/). Los pesos del modelo se incluyen en el repositorio, por lo que se puede clasificar el ejemplo sin entrenar la red.
 
 La [guía técnica](skykeeper/README.md) contiene la instalación manual para macOS, Linux y Windows, las variables de entorno, las pruebas automatizadas y la configuración de Render.
