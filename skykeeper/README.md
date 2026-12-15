@@ -1,245 +1,199 @@
 # SkyKeeper
 
-SkyKeeper es un proyecto académico que busca facilitar la clasificación preliminar
-de imágenes astronómicas mediante una interfaz accesible. La aplicación permite
-cargar una imagen, agregar metadatos opcionales y consultar la respuesta de un
-servicio de clasificación.
+SkyKeeper clasifica montajes astronómicos de ZTF en AGN, SN, VS, asteroid y bogus.
+La interfaz híbrida utiliza Ionic, React y Capacitor. Django ejecuta ResNet18, entrenada en
+el notebook del proyecto. La aplicación ejecuta el modelo localmente y registra
+la clase, las cinco puntuaciones, la versión y el tiempo de cada solicitud.
 
-El desarrollo toma como base el ejemplo docente `simple-crud-django`. Para esto,
-se reemplazó el dominio de películas por solicitudes de clasificación, manteniendo
-los formularios, las vistas y la organización de Django.
+## Estado actual
 
-## Estado del proyecto
+Está integrada la clasificación individual con el modelo real, la preparación de
+los tres paneles, las validaciones de entrada y el registro en SQLite. También se
+conserva la consulta de resultados por sesión y el consentimiento para guardar
+la imagen. Grad-CAM, los lotes y las vistas de monitoreo y evaluación con imágenes
+nuevas todavía están pendientes.
 
-La versión actual incluye la aplicación web, las validaciones de entrada, la
-consulta por sesión y la comunicación preparada para un servicio externo del
-modelo. Todavía no incluye un modelo entrenado conectado. Si ese servicio no está
-configurado, se informa que el modelo no está disponible y no se presentan
-predicciones ni puntuaciones inventadas.
+## Archivos principales
 
-Por otra parte, la propuesta móvil está representada mediante mockups con
-navegación en [Figma](https://www.figma.com/design/h2OAyDsOvCsPrAHztZGe0B/).
-Estas pantallas utilizan datos de ejemplo y todavía no están conectadas a la API.
+```text
+skykeeper/
+├── manage.py
+├── requirements.txt
+├── iniciar.command
+├── cliente/
+│   ├── src/                # Pantallas, navegación y comunicación con Django
+│   ├── android/            # Proyecto para Android Studio
+│   └── ios/                # Proyecto para Xcode
+├── config/
+├── apps/classifications/
+│   ├── preprocessing.py     # Lectura y extracción de las tres vistas
+│   ├── model_backend.py     # Carga única del modelo y predicción local
+│   ├── inference.py         # Adaptadores local y HTTP
+│   ├── services.py          # Coordinación y registro de las solicitudes
+│   ├── forms.py            # Validaciones del montaje
+│   ├── views.py            # Respuestas HTML y JSON
+│   └── test_local_model.py # Pruebas de procesamiento e integración real
+├── modelos/resnet18_refinada/
+│   ├── modelo.pt
+│   └── configuracion.json
+├── ejemplos/ZTF19abkexhe.png
+├── templates/
+└── static/
+```
 
-## Funciones de la aplicación
+Las imágenes de entrenamiento y el notebook se mantienen en el repositorio del
+modelo. No es necesario copiarlos completos para utilizar esta aplicación.
 
-- Cargar una imagen PNG o JPEG válida de hasta 5 MiB.
-- Revisar su vista previa antes de enviarla.
-- Agregar la fecha de observación, el instrumento y la procedencia, cuando estén disponibles.
-- Autorizar de forma opcional la conservación de la imagen y sus metadatos.
-- Solicitar una clasificación y consultar su estado desde la misma sesión.
-- Mostrar la clase, las cinco puntuaciones y la versión del modelo cuando se recibe una respuesta válida.
-- Informar los errores de validación, conexión o respuesta del servicio.
+## Cómo probar la interfaz híbrida
 
-Se mantiene el alcance original de carga y consulta. No se incorporan cuentas,
-un historial general, edición o eliminación de solicitudes, ni asignación manual
-de clases.
+Para probarla desde el navegador necesitas Python 3.14, Node.js 22.12 o superior y npm.
+La prueba local se realizó con Node.js 25.9.0. En macOS puedes ejecutar
+`zsh iniciar.command` desde la carpeta que contiene `manage.py`. El script instala
+las dependencias y genera la interfaz si aún no está compilada.
 
-| Clase | Descripción |
-| --- | --- |
-| AGN | Núcleos galácticos activos. |
-| SN | Supernovas. |
-| VS | Estrellas variables. |
-| Asteroids | Candidatos a asteroides. |
-| Bogus | Artefactos o detecciones espurias que pueden parecer un objeto astronómico sin serlo. |
-
-Los resultados requieren una revisión especializada. Las puntuaciones no se
-presentan como probabilidades científicamente confirmadas y la aplicación no
-determina órbitas, tamaños ni riesgo de impacto.
-
-## Requisitos
-
-Se necesita Python 3.10 o superior y acceso a Internet para instalar las
-dependencias. El proyecto utiliza Django 5.2.19, Pillow y SQLite. La interfaz se
-construye con plantillas HTML, CSS y JavaScript. Las dependencias se encuentran
-en [requirements.txt](requirements.txt).
-
-## Instalación y ejecución local
-
-Abre una terminal en esta carpeta, donde se encuentra `manage.py`.
-
-### macOS o Linux
+Si prefieres la instalación manual, ejecuta primero estos comandos y luego sigue
+las instrucciones de instalación local de Django.
 
 ```sh
-python3 -m venv .venv
-source .venv/bin/activate
+cd cliente
+npm ci
+npm run build
+cd ..
+```
+
+Con el servidor activo, abre <http://127.0.0.1:8000/app/>. Selecciona
+**Clasificar una imagen** y luego **Usar imagen de ejemplo**. Puedes completar
+los datos opcionales o pasar directamente a la revisión. Si vuelves a la
+pantalla anterior, se mantienen los datos hasta que envíes la solicitud.
+Al presionar **Enviar a clasificar**, la aplicación obtiene el token CSRF
+en `/api/sesion/` y envía el montaje a `/api/solicitudes/`.
+
+El cliente espera hasta un minuto. Si se supera ese tiempo, el servidor
+podría seguir procesando la solicitud. No se realizan reintentos automáticos.
+Una vez finalizado el análisis, puedes revisar las cinco puntuaciones, el
+identificador, la versión del modelo y el tiempo de procesamiento.
+
+La interfaz original continúa disponible en la raíz del servidor.
+Para modificar la interfaz híbrida con Django activo en el puerto 8000,
+ejecuta `npm run dev` desde `cliente` en una segunda terminal. Tras los cambios
+vuelve a ejecutar `npm run build` para actualizar la vista de Django.
+
+## Android e iOS
+
+Las dos plataformas comparten las pantallas y se conectan al mismo servidor.
+Antes de probar en equipos físicos se necesita una dirección HTTPS accesible
+desde el teléfono. En `cliente/.env.local` define `VITE_API_URL` con el origen
+del servidor, sin la ruta de la API. No incluyas claves privadas en esa variable.
+Configura el dominio en Django antes de publicar. La URL está pendiente de
+la elección del alojamiento.
+
+Desde `cliente`, ejecuta `npm run sync`. Después abre la plataforma que corresponda
+con `npx cap open android` en Android Studio o `npx cap open ios` en Xcode.
+La sincronización copia el cliente a ambos proyectos. La compilación nativa y
+las pruebas en dispositivos siguen pendientes.
+
+## Instalación local
+
+Se utiliza Python 3.14. Las versiones de las dependencias están fijadas en
+`requirements.txt`. El entorno anterior `.venv`, creado para la aplicación web,
+no se sobrescribe; se crea uno nuevo llamado `.venv-modelo`.
+
+En macOS o Linux, desde la carpeta donde está `manage.py`:
+
+```sh
+python3.14 -m venv .venv-modelo
+source .venv-modelo/bin/activate
 python -m pip install -r requirements.txt
 python manage.py migrate
+python manage.py check
 python manage.py runserver 127.0.0.1:8000
 ```
 
-### Windows con PowerShell
+En Windows con PowerShell:
 
 ```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+py -3.14 -m venv .venv-modelo
+.\.venv-modelo\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python manage.py migrate
+python manage.py check
 python manage.py runserver 127.0.0.1:8000
 ```
 
-Después de iniciar el servidor, abre <http://127.0.0.1:8000/>. Para detenerlo,
-utiliza `Control+C` en la terminal. No es necesario crear una cuenta.
+Abre <http://127.0.0.1:8000/app/>. La primera instalación descarga las
+bibliotecas necesarias. No se vuelve a entrenar el modelo ni se descargan pesos
+de ImageNet durante una predicción.
 
-En macOS también se puede utilizar el script incluido:
+El entorno `.venv-modelo` es independiente del entorno de entrenamiento. No
+necesita rutas hacia otras carpetas personales y no modifica el `.venv` anterior.
 
-```sh
-zsh iniciar.command
-```
+## Entrada admitida
 
-Este script crea el entorno virtual cuando no existe, instala las dependencias,
-aplica las migraciones e inicia el servidor local.
+Carga un **montaje PNG con Science, Reference y Difference**, del mismo formato
+que los datos del proyecto. El tamaño habitual es 225 × 111 píxeles. Se admiten
+las variantes recortadas del formato de entrenamiento, con paneles de entre
+43 y 63 píxeles de ancho y entre 48 y 63 de alto. El archivo no debe superar
+5 MiB. Una fotografía general del cielo, un JPEG o un panel aislado no son
+entradas compatibles con este modelo.
 
-## Cómo utilizar SkyKeeper
+`preprocessing.py` elimina los títulos y márgenes, extrae las vistas en ese orden
+y las centra en 63 × 63 píxeles con relleno de ceros. Comprueba que cada panel esté
+en escala de grises. Las intensidades se dividen por 255 y la normalización de
+ImageNet se aplica dentro de la red, una sola vez. El identificador, la fecha,
+el instrumento y la procedencia no se utilizan para predecir.
 
-1. Selecciona una imagen PNG o JPEG de hasta 5 MiB y revisa su vista previa.
-2. Completa los metadatos si los tienes. La fecha no puede estar en el futuro; el instrumento y la procedencia admiten hasta 150 caracteres cada uno.
-3. Marca la autorización únicamente si deseas conservar la imagen y sus metadatos. La opción está desmarcada por defecto.
-4. Selecciona **Solicitar clasificación** y espera la respuesta del servidor.
-5. Revisa el estado. Si se recibió una clasificación válida, se muestran la clase, las puntuaciones y la versión del modelo.
+Puedes probar la carga con `ejemplos/ZTF19abkexhe.png`. Es una imagen del conjunto
+original, no un ejemplo nuevo para medir generalización.
 
-La consulta queda vinculada a la sesión del navegador que realizó la carga.
-Conocer el identificador de una solicitud no permite consultarla desde otro
-navegador o desde una sesión diferente. Si se pierde esa sesión, la aplicación
-no ofrece una función para recuperar sus solicitudes.
+## Modelo y categorías
 
-## Conservación de los datos
+`modelos/resnet18_refinada/modelo.pt` conserva el estado de la red seleccionada.
+La configuración registra su huella SHA-256, versión, orden de clases,
+procesamiento y resultados históricos. El archivo se verifica al cargarlo y el
+modelo queda en memoria una vez por proceso, sin volver a entrenar.
 
-Si el usuario autoriza la conservación, la imagen se guarda en `media/` y sus
-metadatos en `db.sqlite3`. En caso contrario, la imagen se procesa temporalmente
-y los metadatos no se guardan con la solicitud. La base conserva su ficha técnica
-y, cuando existe una respuesta válida, la clase, las puntuaciones y la versión
-del modelo.
+El orden aprendido es `AGN`, `SN`, `VS`, `asteroid`, `bogus`. Para mantener la
+compatibilidad con la base de datos de la aplicación, los dos últimos nombres
+se muestran como `Asteroids` y `Bogus`. Esta traducción no cambia el orden de las
+salidas ni sus puntuaciones.
 
-Estos archivos se generan al utilizar la aplicación. No se necesita una base de
-datos con registros de ejemplo para iniciar el proyecto.
+Los valores de referencia del notebook son macro-F1 de validación 0,8398 y de
+prueba 0,7972, con exactitud de prueba 0,7956. Son resultados históricos de la
+muestra original con etiquetas automáticas. No deben interpretarse como una
+confirmación física de los objetos ni como evaluación con imágenes nuevas.
 
-## Conexión con el servicio del modelo
+## Conservación y consulta
 
-El servicio se ejecuta por separado y debe estar disponible antes de realizar
-una clasificación real. La aplicación utiliza estas variables de entorno:
+Las solicitudes se guardan en `db.sqlite3`. Solo se conserva la imagen en `media/`
+y sus metadatos si el usuario marca la autorización. El resultado técnico se
+registra en ambos casos. Una solicitud solo puede consultarse desde la sesión
+que la creó. Si esa sesión se pierde, actualmente no hay una vista de recuperación.
+
+La aplicación valida el archivo, protege los formularios con CSRF y controla los
+errores de carga del modelo. La configuración actual es local; antes de publicar
+hay que definir la clave del servidor, desactivar DEBUG, configurar dominios,
+HTTPS y almacenamiento, y completar las funciones de monitoreo.
+
+## Opciones de configuración
 
 | Variable | Uso |
 | --- | --- |
-| `SKYKEEPER_MODEL_URL` | Dirección del servicio del modelo. Si está vacía, la solicitud queda en estado `unavailable`. |
-| `SKYKEEPER_MODEL_TOKEN` | Token opcional enviado al servicio como `Authorization: Bearer`. |
-| `DJANGO_SECRET_KEY` | Clave de Django. Existe un valor de respaldo para el prototipo local. |
-| `DJANGO_DEBUG` | Activa la depuración con `1` y la desactiva con otro valor. Por defecto utiliza `1`. |
+| `SKYKEEPER_MODEL_BACKEND` | `local` por defecto; `http` conserva la integración con un servicio separado. |
+| `SKYKEEPER_MODEL_DIR` | Carpeta del modelo. Por defecto se resuelve desde `manage.py`, sin rutas personales. |
+| `SKYKEEPER_MODEL_URL` | Dirección del servicio externo, solo con backend `http`. |
+| `SKYKEEPER_MODEL_TOKEN` | Token opcional del servicio HTTP. |
+| `DJANGO_SECRET_KEY` | Clave del servidor para un futuro despliegue. |
+| `DJANGO_DEBUG` | `1` para desarrollo y `0` al publicar. |
 
-Por ejemplo, en macOS o Linux, con el entorno virtual activo:
+El servicio HTTP recibe `image`, `request_id` y `metadata` y debe devolver el mismo
+identificador, `predicted_class`, `model_version` y `scores`. Sus nombres de clase
+son los de la aplicación: `AGN`, `SN`, `VS`, `Asteroids` y `Bogus`. Las puntuaciones
+deben ser finitas, estar entre 0 y 1 y sumar 1 con tolerancia de 0,001. Las URL
+externas requieren HTTPS; HTTP solo se admite para localhost.
 
-```sh
-export SKYKEEPER_MODEL_URL="http://127.0.0.1:9000/predict"
-python manage.py runserver 127.0.0.1:8000
-```
+## Pruebas
 
-En PowerShell:
-
-```powershell
-$env:SKYKEEPER_MODEL_URL = "http://127.0.0.1:9000/predict"
-python manage.py runserver 127.0.0.1:8000
-```
-
-La dirección anterior representa un servicio local de ejemplo; estos comandos
-no crean ese servicio. Para una dirección externa se exige HTTPS. HTTP solo se
-admite cuando el modelo se encuentra en `localhost` o `127.0.0.1`.
-
-### Datos enviados al modelo y respuesta esperada
-
-Django envía una petición POST con formato `multipart/form-data`, que contiene
-`image`, `request_id` y `metadata`. Este último campo es un JSON con `observed_on`,
-`instrument` y `source`.
-
-El servicio debe responder con el mismo UUID que recibió. El siguiente ejemplo
-solo representa el formato esperado; no corresponde a una predicción real:
-
-```json
-{
-    "request_id": "00000000-0000-4000-8000-000000000001",
-    "predicted_class": "Asteroids",
-    "model_version": "DEMO-1.0",
-    "scores": {
-        "AGN": 0.12,
-        "SN": 0.08,
-        "VS": 0.10,
-        "Asteroids": 0.64,
-        "Bogus": 0.06
-    }
-}
-```
-
-La respuesta debe incluir las cinco clases con valores finitos entre 0 y 1, cuya
-suma sea 1 con una tolerancia de 0.001. La clase estimada debe coincidir con una
-de las puntuaciones máximas y la versión del modelo debe ser un texto no vacío
-de hasta 100 caracteres. La respuesta no puede superar 1 MiB.
-
-El procesamiento actual es síncrono: Django espera la respuesta del modelo antes
-de responder al cliente. El tiempo configurado en `config/settings.py` es de
-**60 segundos**. La ampliación a un minuto que aparece en el diagrama de la
-propuesta todavía no se ha aplicado al código.
-
-El servicio debe utilizar el preprocesamiento correspondiente al modelo entrenado.
-SkyKeeper envía la imagen validada, pero no divide paneles ni adapta por sí solo
-las imágenes de un conjunto de datos astronómico.
-
-## API de la aplicación
-
-| Método | Ruta | Función |
-| --- | --- | --- |
-| GET | `/` | Mostrar el formulario de carga. |
-| POST | `/` | Procesar el formulario cuando no se utiliza JavaScript. |
-| POST | `/api/solicitudes/` | Crear una solicitud mediante la API. |
-| GET | `/solicitudes/<uuid>/` | Mostrar su estado y el resultado en la interfaz web. |
-| GET | `/api/solicitudes/<uuid>/` | Consultar la solicitud en formato JSON. |
-| GET | `/solicitudes/<uuid>/imagen/` | Consultar la imagen si se autorizó su conservación. |
-
-El envío a `/api/solicitudes/` recibe `image`, `observed_on`, `instrument`, `source`
-y `retain_input` como campos de formulario. Solo la imagen es obligatoria. Si se
-autoriza la conservación, `retain_input` puede enviarse como `on`; en caso contrario,
-se omite. Este contrato es distinto del que Django utiliza para llamar al modelo.
-
-La respuesta incluye `request_id`, `status`, `predicted_class`, `model_version`,
-`scores`, `elapsed_ms`, `error_code`, `message` y `result_url`. Cuando no hay una
-predicción válida, no se presentan una clase ni puntuaciones del modelo.
-
-| Estado | Significado |
-| --- | --- |
-| `processing` | Estado inicial mientras se procesa la solicitud. |
-| `completed` | Se recibió una respuesta válida con sus cinco puntuaciones. |
-| `unavailable` | El servicio del modelo no está configurado. |
-| `failed` | Hubo una falla de conexión, tiempo de espera, configuración o respuesta. |
-
-HTTP 201 confirma que se creó una solicitud, incluso si el modelo no está
-disponible. Para conocer el resultado se debe revisar `status`. Las entradas
-inválidas reciben HTTP 400, los envíos sin un token CSRF válido reciben HTTP 403
-y las consultas sin acceso en esa sesión reciben HTTP 404. El detalle no admite
-POST, PUT, PATCH ni DELETE.
-
-Para una futura interfaz móvil web se propone compartir el mismo origen del
-servidor, obtener el token CSRF mediante el formulario y conservar las cookies
-de sesión. La aplicación actual no incluye autenticación por token de usuario
-ni sincronización de solicitudes entre dispositivos.
-
-## Organización del proyecto
-
-| Archivo o carpeta | Responsabilidad |
-| --- | --- |
-| `config/` | Configuración general y rutas del proyecto. |
-| `apps/classifications/models.py` | Solicitudes y puntuaciones que se guardan en la base de datos. |
-| `apps/classifications/forms.py` | Validación de la imagen y los metadatos. |
-| `apps/classifications/views.py` | Recepción de peticiones y preparación de respuestas HTML o JSON. |
-| `apps/classifications/services.py` | Coordinación del procesamiento y del registro del resultado. |
-| `apps/classifications/inference.py` | Comunicación con el servicio del modelo y validación de su respuesta. |
-| `apps/classifications/urls.py` | Rutas de carga y consulta. |
-| `apps/classifications/migrations/` | Creación de las tablas de la aplicación. |
-| `apps/classifications/tests.py` | Pruebas del flujo, las validaciones y el cliente del modelo. |
-| `templates/` | Pantallas web de carga y resultado. |
-| `static/` | Estilos, vista previa y envío del formulario mediante JavaScript. |
-| `iniciar.command` | Preparación e inicio local en macOS. |
-
-## Comprobación del funcionamiento
-
-Con el entorno virtual activo, ejecuta los siguientes comandos desde esta carpeta:
+Con el entorno activo:
 
 ```sh
 python manage.py check
@@ -247,21 +201,13 @@ python manage.py makemigrations --check --dry-run
 python manage.py test apps.classifications --verbosity 2
 ```
 
-Las pruebas utilizan imágenes y respuestas controladas para comprobar las
-validaciones, el consentimiento, la consulta por sesión y el manejo de errores.
-También comprueban las cinco puntuaciones cuando el modelo responde correctamente.
-Esto permite verificar el software sin depender de un modelo conectado, pero no
-demuestra su precisión científica.
+Las pruebas cubren el formulario, permisos de sesión, consentimiento, errores,
+extracción y relleno de los paneles, correspondencia de categorías, carga única y
+una solicitud web con el archivo real del modelo. La última compara una imagen
+con una puntuación de referencia; comprueba la integración, no una nueva
+validación científica.
 
-## Prototipo móvil y siguientes etapas
-
-El prototipo de Figma incluye inicio, carga, revisión, resultado e información,
-junto con los estados de procesamiento, indisponibilidad y error de comunicación.
-También presenta ejemplos de formato incorrecto, exceso de tamaño y fecha futura.
-Las conexiones permiten revisar el recorrido antes de implementar la interfaz.
-
-Como siguientes etapas se considera conectar y evaluar el modelo entrenado,
-implementar la interfaz móvil aprobada y comprobar su integración con el servidor.
-La configuración actual está preparada para ejecutarse de forma local. Para un
-despliegue público se deben revisar la clave de Django, el modo de depuración,
-los dominios permitidos, HTTPS, los archivos estáticos y el almacenamiento de datos.
+Las rutas siguen siendo `/`, `/api/solicitudes/`, `/solicitudes/<uuid>/`,
+`/api/solicitudes/<uuid>/` y `/solicitudes/<uuid>/imagen/`. Crear una solicitud
+responde con HTTP 201; el campo `status` indica si la clasificación terminó,
+falló o no estuvo disponible.

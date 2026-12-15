@@ -2,13 +2,13 @@ from time import monotonic
 
 from django.db import transaction
 
-from .inference import HttpModelClient, InferenceError
+from .inference import HttpModelClient, InferenceError, get_model_client
 from .models import ClassificationRequest, ClassificationScore
 
 
 class ClassificationService:
     def __init__(self, client=None):
-        self.client = client or HttpModelClient()
+        self.client = client or get_model_client()
 
     def submit(self, cleaned_data):
         observed_on = cleaned_data.get("observed_on")

@@ -133,3 +133,36 @@ class HttpModelClient:
             raise InferenceError("invalid_response")
 
         return ModelResult(predicted_class, model_version, scores)
+
+
+class LocalModelClient:
+    """Adapta las etiquetas del modelo a las etiquetas históricas de la aplicación."""
+    def classify(self, image, metadata, request_id):
+        import logging
+        from .preprocessing import InvalidMontageError
+        try:
+            from .model_backend import get_predictor, ModelLoadError
+            result = get_predictor(settings.SKYKEEPER_MODEL_DIR).predict(image)
+        except InvalidMontageError as error:
+            raise InferenceError("invalid_model_input") from error
+        except (ImportError, OSError, RuntimeError, ValueError) as error:
+            logging.getLogger(__name__).exception("No se pudo cargar o ejecutar el modelo local")
+            raise InferenceError("model_load_failed") from error
+        # Las entradas del modelo son solo píxeles; metadata no interviene.
+        labels = {"AGN": "AGN", "SN": "SN", "VS": "VS", "asteroid": "Asteroids", "bogus": "Bogus"}
+        response = {
+            "request_id": str(request_id),
+            "predicted_class": labels[result.predicted_class],
+            "model_version": result.model_version,
+            "scores": {labels[k]: v for k, v in result.scores.items()},
+        }
+        return HttpModelClient.validate(response, request_id)
+
+
+def get_model_client():
+    backend = settings.SKYKEEPER_MODEL_BACKEND
+    if backend == "local":
+        return LocalModelClient()
+    if backend == "http":
+        return HttpModelClient()
+    raise InferenceError("model_not_configured")

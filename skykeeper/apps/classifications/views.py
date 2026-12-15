@@ -8,6 +8,14 @@ from .models import ClassificationRequest
 from .services import ClassificationService
 
 ERROR_MESSAGES = {
+    "model_load_failed": (
+        "No fue posible cargar el modelo entrenado. Revisa su instalación "
+        "y los archivos de la carpeta modelos antes de volver a intentarlo."
+    ),
+    "invalid_model_input": (
+        "La imagen no corresponde a un montaje ZTF de tres paneles en escala "
+        "de grises. Utiliza un montaje PNG del mismo formato que los datos del proyecto."
+    ),
     "model_not_configured": (
         "El servicio de clasificación todavía no está configurado. "
         "Por este motivo, no se ha generado una predicción."

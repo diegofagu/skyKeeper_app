@@ -8,7 +8,7 @@ const submitButton = document.getElementById("submit-button");
 
 let previewUrl;
 
-fileInput.accept = "image/png,image/jpeg";
+fileInput.accept = "image/png";
 fileInput.addEventListener("change", updatePreview);
 form.addEventListener("submit", submitClassification);
 
@@ -25,7 +25,7 @@ function updatePreview() {
         return;
     }
 
-    const allowedTypes = ["image/png", "image/jpeg"];
+    const allowedTypes = ["image/png"];
     const maxFileSize = 5 * 1024 * 1024;
     if (!allowedTypes.includes(file.type) || file.size > maxFileSize) {
         return;

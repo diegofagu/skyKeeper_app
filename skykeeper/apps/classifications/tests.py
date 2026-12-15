@@ -25,7 +25,7 @@ class WorkflowTests(TestCase):
     def setUp(self):
         self.tmp = TemporaryDirectory()
         self.override = override_settings(
-            MEDIA_ROOT=self.tmp.name, SKYKEEPER_MODEL_URL=""
+            MEDIA_ROOT=self.tmp.name, SKYKEEPER_MODEL_URL="", SKYKEEPER_MODEL_BACKEND="http"
         )
         self.override.enable()
         self.addCleanup(self.tmp.cleanup)
@@ -33,7 +33,7 @@ class WorkflowTests(TestCase):
 
     def image(self, name="test.png"):
         buffer = BytesIO()
-        Image.new("RGB", (32, 32), "black").save(buffer, format="PNG")
+        Image.new("RGB", (225, 111), "black").save(buffer, format="PNG")
         return SimpleUploadedFile(name, buffer.getvalue(), content_type="image/png")
 
     def data(self, **kwargs):
@@ -268,7 +268,7 @@ class AdapterTests(TestCase):
     def test_http_payload_and_response(self):
         pk = uuid4()
         buffer = BytesIO()
-        Image.new("RGB", (16, 16)).save(buffer, format="PNG")
+        Image.new("RGB", (225, 111)).save(buffer, format="PNG")
         image = SimpleUploadedFile(
             "campo.png", buffer.getvalue(), content_type="image/png"
         )

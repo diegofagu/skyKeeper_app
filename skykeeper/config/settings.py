@@ -66,3 +66,12 @@ X_FRAME_OPTIONS = "DENY"
 SKYKEEPER_MODEL_URL = os.environ.get("SKYKEEPER_MODEL_URL", "")
 SKYKEEPER_MODEL_TOKEN = os.environ.get("SKYKEEPER_MODEL_TOKEN", "")
 SKYKEEPER_MODEL_TIMEOUT = 60
+
+# El modelo local es la opción normal. HTTP se conserva como integración opcional.
+SKYKEEPER_MODEL_BACKEND = os.environ.get("SKYKEEPER_MODEL_BACKEND", "local")
+SKYKEEPER_MODEL_DIR = Path(os.environ.get(
+    "SKYKEEPER_MODEL_DIR", str(BASE_DIR / "modelos" / "resnet18_refinada")
+))
+
+# Orígenes de las vistas nativas de Capacitor en iOS y Android.
+CSRF_TRUSTED_ORIGINS = ["capacitor://localhost", "https://localhost"]

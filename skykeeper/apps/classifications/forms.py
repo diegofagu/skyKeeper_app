@@ -3,13 +3,15 @@ from pathlib import Path
 from django import forms
 from django.utils import timezone
 
+from .preprocessing import montage_geometry, InvalidMontageError
+
 
 class ClassificationForm(forms.Form):
     """Valida la imagen y los metadatos antes de solicitar la clasificación."""
 
     image = forms.ImageField(
-        label="Imagen astronómica",
-        help_text="Selecciona una imagen PNG o JPEG de hasta 5 MiB.",
+        label="Montaje astronómico ZTF",
+        help_text="Selecciona un montaje PNG con Science, Reference y Difference, de hasta 5 MiB.",
     )
     observed_on = forms.DateField(
         label="Fecha de observación",
@@ -29,14 +31,12 @@ class ClassificationForm(forms.Form):
         if image.size > 5 * 1024 * 1024:
             raise forms.ValidationError("La imagen no debe superar 5 MiB.")
         extension = Path(image.name).suffix.lower()
-        image_format = image.image.format
-        if extension not in {".png", ".jpg", ".jpeg"} or image_format not in {
-            "PNG",
-            "JPEG",
-        }:
-            raise forms.ValidationError(
-                "Selecciona una imagen PNG o JPEG válida para realizar la clasificación."
-            )
+        if extension != ".png" or image.image.format != "PNG":
+            raise forms.ValidationError("Selecciona un montaje ZTF en formato PNG.")
+        try:
+            montage_geometry(*image.image.size)
+        except InvalidMontageError as error:
+            raise forms.ValidationError(str(error)) from error
 
         return image
 
